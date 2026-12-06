@@ -1567,6 +1567,38 @@
             max-width: 100%;
             box-sizing: border-box;
         }
+
+        #tablaExpediente .expediente-acciones td {
+            background: #eef5fc;
+        }
+        
+        .expediente-firma-acciones {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .expediente-firma-acciones .firma-expediente {
+            max-width: 180px;
+            max-height: 70px;
+            object-fit: contain;
+        }
+        
+        .guardar-expediente {
+            border: 0;
+            border-radius: 6px;
+            padding: 8px 12px;
+            color: #fff;
+            background: #1976d2;
+            cursor: pointer;
+        }
+        
+        .guardar-expediente:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
     </style>
 </head>
 <body class="oculto">
@@ -3356,7 +3388,18 @@
                     const fechaB = obtenerFechaReserva(b);
                     return fechaA - fechaB;
                 });
-        
+
+                const expedienteSnapshot = await db.collection("Expediente")
+                    .where("usuarioId", "==", usuarioId)
+                    .get();
+                
+                const expedientePorReserva = new Map();
+                
+                expedienteSnapshot.forEach(doc => {
+                    const datos = doc.data();
+                    expedientePorReserva.set(datos.reservaId || doc.id, datos);
+                });
+                
                 const tbody = document.getElementById("tbodyExpediente");
                 tbody.innerHTML = "";
         
@@ -3382,21 +3425,72 @@
                         const observaciones = reserva.observaciones || "";
                         const firma = reserva.firmaAlumno || reserva.firma || "";
         
+                        const datosExpediente = expedientePorReserva.get(reserva.id) || {};
+                        const existeExpediente = expedientePorReserva.has(reserva.id);
+                        
+                        const kmInicial = primerDatoNoVacio(
+                            datosExpediente.kmInicial,
+                            reserva.kmInicial,
+                            reserva.kilometrosIniciales
+                        );
+                        const kmFinal = primerDatoNoVacio(
+                            datosExpediente.kmFinal,
+                            reserva.kmFinal,
+                            reserva.kilometrosFinales
+                        );
+                        const descripcion = primerDatoNoVacio(
+                            datosExpediente.descripcion,
+                            reserva.descripcion,
+                            reserva.descripcionClase
+                        );
+                        const observaciones = primerDatoNoVacio(
+                            datosExpediente.observaciones,
+                            reserva.observaciones
+                        );
+                        const firma = primerDatoNoVacio(
+                            datosExpediente.firmaAlumno,
+                            reserva.firmaAlumno,
+                            reserva.firma
+                        );
+                        
                         fila.innerHTML = `
-                            <td><input type="checkbox" class="expediente-seleccion" value="${reserva.id}" aria-label="Seleccionar clase"></td>
-                            <td>${fechaTexto}</td>
-                            <td>${hora}</td>
-                            <td><input type="text" name="kmInicial" value="${escapeHtml(kmInicial)}" inputmode="numeric" maxlength="6" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
-                            <td><input type="text" name="kmFinal" value="${escapeHtml(kmFinal)}" inputmode="numeric" maxlength="6" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
+                            <td><input type="checkbox" class="expediente-seleccion"
+                                       value="${escapeHtml(reserva.id)}" aria-label="Seleccionar clase"></td>
+                            <td>${escapeHtml(fechaTexto)}</td>
+                            <td>${escapeHtml(hora)}</td>
+                            <td><input type="text" name="kmInicial" value="${escapeHtml(kmInicial)}"
+                                       inputmode="numeric" maxlength="6" pattern="[0-9]*"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"></td>
+                            <td><input type="text" name="kmFinal" value="${escapeHtml(kmFinal)}"
+                                       inputmode="numeric" maxlength="6" pattern="[0-9]*"
+                                       oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"></td>
                             <td><textarea name="descripcion">${escapeHtml(descripcion)}</textarea></td>
                             <td><textarea name="observaciones">${escapeHtml(observaciones)}</textarea></td>
-                            <td>${firma
-                                ? `<img class="firma-expediente" src="${escapeHtml(firma)}" alt="Firma del alumno">`
-                                : '<span>Sin firma</span>'}</td>
+                            <td>${firma ? "Firma en la fila inferior" : "Sin firma"}</td>
                         `;
-        
+                        
                         fila.dataset.reservaId = reserva.id;
                         tbody.appendChild(fila);
+                        
+                        const filaAcciones = document.createElement("tr");
+                        filaAcciones.className = "expediente-acciones";
+                        filaAcciones.innerHTML = `
+                            <td colspan="8">
+                                <div class="expediente-firma-acciones">
+                                    ${firma
+                                        ? `<img class="firma-expediente"
+                                                src="${escapeHtml(firma)}"
+                                                alt="Firma del alumno">`
+                                        : `<span>Sin firma del alumno</span>`}
+                                    <button type="button"
+                                            class="guardar-expediente"
+                                            data-reserva-id="${escapeHtml(reserva.id)}">
+                                        ${existeExpediente ? "Completar datos vacíos" : "Guardar en Expediente"}
+                                    </button>
+                                </div>
+                            </td>
+                        `;
+                        tbody.appendChild(filaAcciones);
                     });
                 }
         
@@ -3431,6 +3525,102 @@
                 .replace(/"/g, "&quot;")
                 .replace(/'/g, "&#039;");
         }
+
+        function primerDatoNoVacio(...valores) {
+            return valores.find(valor =>
+                valor !== null &&
+                valor !== undefined &&
+                String(valor).trim() !== ""
+            ) ?? "";
+        }
+
+        async function guardarClaseExpediente(boton) {
+            const reservaId = boton.dataset.reservaId;
+            const filaAcciones = boton.closest("tr");
+            const filaClase = [...document.querySelectorAll(
+                "#tbodyExpediente tr[data-reserva-id]"
+            )].find(fila => fila.dataset.reservaId === reservaId);
+        
+            if (!filaClase || !alumnoExpedienteActual) {
+                alert("No se encontraron los datos de esta clase.");
+                return;
+            }
+        
+            boton.disabled = true;
+        
+            try {
+                const ref = db.collection("Expediente").doc(reservaId);
+                const documento = await ref.get();
+        
+                const datos = {
+                    reservaId,
+                    usuarioId: alumnoExpedienteActual.usuarioId,
+                    alumnoId: alumnoExpedienteActual.alumnoId,
+                    nombre: alumnoExpedienteActual.nombre,
+                    apellidos: alumnoExpedienteActual.apellidos,
+                    fecha: filaClase.cells[1].textContent.trim(),
+                    hora: filaClase.cells[2].textContent.trim(),
+                    kmInicial: filaClase.querySelector('[name="kmInicial"]').value.trim(),
+                    kmFinal: filaClase.querySelector('[name="kmFinal"]').value.trim(),
+                    descripcion: filaClase.querySelector('[name="descripcion"]').value.trim(),
+                    observaciones: filaClase.querySelector('[name="observaciones"]').value.trim(),
+                    firmaAlumno: filaAcciones.querySelector(".firma-expediente")
+                        ?.getAttribute("src") || ""
+                };
+        
+                if (!documento.exists) {
+                    await ref.set({
+                        ...datos,
+                        creadoEn: firebase.firestore.FieldValue.serverTimestamp(),
+                        actualizadoEn: firebase.firestore.FieldValue.serverTimestamp()
+                    });
+        
+                    boton.textContent = "Completar datos vacíos";
+                    alert("Clase guardada en Expediente.");
+                    return;
+                }
+        
+                const datosExistentes = documento.data();
+                const campos = [
+                    "kmInicial",
+                    "kmFinal",
+                    "descripcion",
+                    "observaciones",
+                    "firmaAlumno"
+                ];
+                const cambios = {};
+        
+                campos.forEach(campo => {
+                    const valorActual = datosExistentes[campo];
+                    const estaVacio = valorActual === null ||
+                        valorActual === undefined ||
+                        String(valorActual).trim() === "";
+        
+                    if (estaVacio && String(datos[campo] || "").trim() !== "") {
+                        cambios[campo] = datos[campo];
+                    }
+                });
+        
+                if (Object.keys(cambios).length === 0) {
+                    alert("No hay campos vacíos que completar con los datos actuales.");
+                    return;
+                }
+        
+                cambios.actualizadoEn = firebase.firestore.FieldValue.serverTimestamp();
+                await ref.set(cambios, { merge: true });
+                alert("Se han completado los campos vacíos del expediente.");
+            } catch (error) {
+                console.error("Error guardando la clase en Expediente:", error);
+                alert("No se pudo guardar la clase en Expediente.");
+            } finally {
+                boton.disabled = false;
+            }
+        }
+        
+        document.addEventListener("click", event => {
+            const boton = event.target.closest(".guardar-expediente");
+            if (boton) guardarClaseExpediente(boton);
+        });
         
         document.addEventListener("change", function(event) {
             if (event.target.id === "seleccionarTodasExpediente") {
