@@ -1599,6 +1599,64 @@
             opacity: 0.6;
             cursor: wait;
         }
+
+        .popup-firma {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1200;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(0, 0, 0, 0.6);
+        }
+        
+        .popup-firma-contenido {
+            position: relative;
+            width: min(560px, 100%);
+            padding: 20px;
+            background: #fff;
+            border-radius: 12px;
+        }
+        
+        #canvasFirma {
+            display: block;
+            width: 100%;
+            height: 190px;
+            border: 1px solid #999;
+            border-radius: 6px;
+            background: #fff;
+            touch-action: none;
+        }
+        
+        .botones-firma {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        
+        .cerrar-popup-firma {
+            float: right;
+            border: 0;
+            background: none;
+            font-size: 26px;
+            cursor: pointer;
+        }
+        
+        .expediente-firma-control {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        
+        .expediente-firma-control .firma-expediente {
+            max-width: 180px;
+            max-height: 70px;
+            object-fit: contain;
+        }
     </style>
 </head>
 <body class="oculto">
@@ -1729,7 +1787,6 @@
                         <th>Km final</th>
                         <th>Ejercicio</th>
                         <th>Observaciones</th>
-                        <th>Firma del alumno</th>
                     </tr>
                 </thead>
                 <tbody id="tbodyExpediente">
@@ -1738,7 +1795,20 @@
             </table>
         </div>
     </div>
-
+    <div id="popupFirma" class="popup-firma" aria-hidden="true">
+        <div class="popup-firma-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloPopupFirma">
+            <button type="button" class="cerrar-popup-firma" onclick="cerrarPopupFirma()" aria-label="Cerrar">×</button>
+            <h3 id="tituloPopupFirma">Firma del alumno</h3>
+    
+            <canvas id="canvasFirma"></canvas>
+    
+            <div class="botones-firma">
+                <button type="button" onclick="limpiarFirma()">Limpiar</button>
+                <button type="button" onclick="cerrarPopupFirma()">Cancelar</button>
+                <button type="button" onclick="aceptarFirma()">Usar firma</button>
+            </div>
+        </div>
+    </div>
     <script>
 
         const settings = { experimentalForceLongPolling: true, merge: true };
@@ -3404,7 +3474,7 @@
                 tbody.innerHTML = "";
         
                 if (reservas.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay reservas confirmadas.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No hay reservas confirmadas.</td></tr>';
                 } else {
                     reservas.forEach(reserva => {
                         const fila = document.createElement("tr");
@@ -3465,7 +3535,6 @@
                                        oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 6)"></td>
                             <td><textarea name="descripcion">${escapeHtml(descripcion)}</textarea></td>
                             <td><textarea name="observaciones">${escapeHtml(observaciones)}</textarea></td>
-                            <td>${firma ? "Firma en la fila inferior" : "Sin firma"}</td>
                         `;
                         
                         fila.dataset.reservaId = reserva.id;
@@ -3474,13 +3543,21 @@
                         const filaAcciones = document.createElement("tr");
                         filaAcciones.className = "expediente-acciones";
                         filaAcciones.innerHTML = `
-                            <td colspan="8">
+                            <td colspan="7">
                                 <div class="expediente-firma-acciones">
-                                    ${firma
-                                        ? `<img class="firma-expediente"
-                                                src="${escapeHtml(firma)}"
-                                                alt="Firma del alumno">`
-                                        : `<span>Sin firma del alumno</span>`}
+                                    <div class="expediente-firma-control">
+                                        <button type="button"
+                                                class="abrir-firma"
+                                                data-reserva-id="${escapeHtml(reserva.id)}">
+                                            ${firma ? "Ver o cambiar firma" : "Añadir firma"}
+                                        </button>
+                        
+                                        <img class="firma-expediente"
+                                             src="${escapeHtml(firma)}"
+                                             alt="Firma del alumno"
+                                             style="display:${firma ? "block" : "none"}">
+                                    </div>
+                        
                                     <button type="button"
                                             class="guardar-expediente"
                                             data-reserva-id="${escapeHtml(reserva.id)}">
@@ -3630,6 +3707,112 @@
                 boton.disabled = false;
             }
         }
+
+        let reservaFirmaActiva = null;
+        let firmaDibujada = false;
+        
+        function prepararCanvasFirma() {
+            const canvas = document.getElementById("canvasFirma");
+            const rect = canvas.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+        
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+        
+            const ctx = canvas.getContext("2d");
+            ctx.scale(dpr, dpr);
+            ctx.lineWidth = 2.5;
+            ctx.lineCap = "round";
+            ctx.lineJoin = "round";
+            ctx.strokeStyle = "#111";
+        }
+        
+        function abrirPopupFirma(reservaId) {
+            reservaFirmaActiva = reservaId;
+            firmaDibujada = false;
+        
+            const popup = document.getElementById("popupFirma");
+            popup.style.display = "flex";
+            popup.setAttribute("aria-hidden", "false");
+        
+            requestAnimationFrame(() => {
+                prepararCanvasFirma();
+            });
+        }
+        
+        function cerrarPopupFirma() {
+            const popup = document.getElementById("popupFirma");
+            popup.style.display = "none";
+            popup.setAttribute("aria-hidden", "true");
+            reservaFirmaActiva = null;
+        }
+        
+        function limpiarFirma() {
+            const canvas = document.getElementById("canvasFirma");
+            canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+            firmaDibujada = false;
+        }
+        
+        function aceptarFirma() {
+            if (!reservaFirmaActiva || !firmaDibujada) {
+                alert("Dibuja la firma antes de continuar.");
+                return;
+            }
+        
+            const imagen = document.querySelector(
+                `#tbodyExpediente .expediente-acciones .abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
+            )?.parentElement.querySelector(".firma-expediente");
+        
+            if (!imagen) {
+                alert("No se encontró el espacio para mostrar la firma.");
+                return;
+            }
+        
+            imagen.src = document.getElementById("canvasFirma").toDataURL("image/png");
+            imagen.style.display = "block";
+        
+            const botonFirma = document.querySelector(
+                `.abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
+            );
+            botonFirma.textContent = "Ver o cambiar firma";
+        
+            cerrarPopupFirma();
+        }
+        
+        document.addEventListener("click", event => {
+            const boton = event.target.closest(".abrir-firma");
+            if (boton) abrirPopupFirma(boton.dataset.reservaId);
+        });
+        
+        const canvasFirma = document.getElementById("canvasFirma");
+        let dibujandoFirma = false;
+        
+        canvasFirma.addEventListener("pointerdown", event => {
+            dibujandoFirma = true;
+            canvasFirma.setPointerCapture(event.pointerId);
+        
+            const rect = canvasFirma.getBoundingClientRect();
+            const ctx = canvasFirma.getContext("2d");
+            ctx.beginPath();
+            ctx.moveTo(event.clientX - rect.left, event.clientY - rect.top);
+        });
+        
+        canvasFirma.addEventListener("pointermove", event => {
+            if (!dibujandoFirma) return;
+        
+            const rect = canvasFirma.getBoundingClientRect();
+            const ctx = canvasFirma.getContext("2d");
+            ctx.lineTo(event.clientX - rect.left, event.clientY - rect.top);
+            ctx.stroke();
+            firmaDibujada = true;
+        });
+        
+        function terminarDibujoFirma() {
+            dibujandoFirma = false;
+        }
+        
+        canvasFirma.addEventListener("pointerup", terminarDibujoFirma);
+        canvasFirma.addEventListener("pointercancel", terminarDibujoFirma);
         
         document.addEventListener("click", event => {
             const boton = event.target.closest(".guardar-expediente");
