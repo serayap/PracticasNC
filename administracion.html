@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Administracion</title>
-    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet" />
+    <!-- <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/main.min.css" rel="stylesheet" /> -->
     <!-- FullCalendar JS -->
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/index.global.min.js'></script>
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.8/locales/es.global.min.js'></script>
@@ -3418,13 +3418,7 @@
                             : fecha.toLocaleDateString("es-ES");
         
                         const hora = reserva.hora || reserva.horaComienzo || reserva.horaInicio || "";
-        
-                        const kmInicial = reserva.kmInicial ?? reserva.kilometrosIniciales ?? "";
-                        const kmFinal = reserva.kmFinal ?? reserva.kilometrosFinales ?? "";
-                        const descripcion = reserva.descripcion || reserva.descripcionClase || "";
-                        const observaciones = reserva.observaciones || "";
-                        const firma = reserva.firmaAlumno || reserva.firma || "";
-        
+                                        
                         const datosExpediente = expedientePorReserva.get(reserva.id) || {};
                         const existeExpediente = expedientePorReserva.has(reserva.id);
                         
@@ -3444,11 +3438,13 @@
                             reserva.descripcion,
                             reserva.descripcionClase
                         );
+                        
                         const observaciones = primerDatoNoVacio(
                             datosExpediente.Observaciones,
                             reserva.Observaciones,
                             reserva.observaciones
                         );
+                        
                         const firma = primerDatoNoVacio(
                             datosExpediente.Firma,
                             reserva.Firma,
