@@ -1474,9 +1474,15 @@
         #tablaExpediente tbody tr:nth-child(even) {
             background: #f5f7fa;
         }
+
+        #tablaExpediente input[name="kmInicial"],
+        #tablaExpediente input[name="kmFinal"] {
+            width: 7ch;
+            max-width: 100%;
+            min-width: 0;
+            box-sizing: border-box;
+        }
         
-        #tablaExpediente input[type="number"],
-        #tablaExpediente input[type="text"],
         #tablaExpediente textarea {
             width: 100%;
             box-sizing: border-box;
@@ -3380,8 +3386,8 @@
                             <td><input type="checkbox" class="expediente-seleccion" value="${reserva.id}" aria-label="Seleccionar clase"></td>
                             <td>${fechaTexto}</td>
                             <td>${hora}</td>
-                            <td><input type="text" name="kmInicial" value="${escapeHtml(kmInicial)}" inputmode="numeric" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
-                            <td><input type="text" name="kmFinal" value="${escapeHtml(kmFinal)}" inputmode="numeric" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
+                            <td><input type="text" name="kmInicial" value="${escapeHtml(kmInicial)}" inputmode="numeric" maxlength="6" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
+                            <td><input type="text" name="kmFinal" value="${escapeHtml(kmFinal)}" inputmode="numeric" maxlength="6" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
                             <td><textarea name="descripcion">${escapeHtml(descripcion)}</textarea></td>
                             <td><textarea name="observaciones">${escapeHtml(observaciones)}</textarea></td>
                             <td>${firma
