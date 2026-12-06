@@ -1425,7 +1425,77 @@
             }
         }
 
-
+                /* Expediente del alumno */
+        #popupExpediente {
+            display: none;
+            position: fixed;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(1100px, 94vw);
+            max-height: 88vh;
+            overflow: auto;
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+            padding: 20px;
+            z-index: 1100;
+        }
+        
+        #popupExpediente .cerrar-expediente {
+            float: right;
+            border: none;
+            background: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #1976d2;
+        }
+        
+        #tablaExpediente {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: auto;
+        }
+        
+        #tablaExpediente th,
+        #tablaExpediente td {
+            border: 1px solid #d9dfe7;
+            padding: 8px;
+            text-align: left;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+        
+        #tablaExpediente th {
+            background: #1976d2;
+            color: #fff;
+        }
+        
+        #tablaExpediente tbody tr:nth-child(even) {
+            background: #f5f7fa;
+        }
+        
+        #tablaExpediente input[type="number"],
+        #tablaExpediente input[type="text"],
+        #tablaExpediente textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #bbb;
+            border-radius: 4px;
+            padding: 5px;
+        }
+        
+        #tablaExpediente textarea {
+            min-width: 180px;
+            min-height: 52px;
+            resize: vertical;
+        }
+        
+        .firma-expediente {
+            max-width: 180px;
+            max-height: 70px;
+            object-fit: contain;
+        }
 
     </style>
 </head>
@@ -1543,6 +1613,29 @@
         <div id="popupContenido"></div>
     </div>
 
+    <div id="popupExpediente">
+        <button type="button" class="cerrar-expediente" onclick="cerrarPopupExpediente()">&times;</button>
+        <h2 id="tituloExpediente"><i class="fas fa-folder-open"></i> Expediente del alumno</h2>
+        <div class="tabla-responsive">
+            <table id="tablaExpediente">
+                <thead>
+                    <tr>
+                        <th><input type="checkbox" id="seleccionarTodasExpediente" aria-label="Seleccionar todas las clases"></th>
+                        <th>Fecha</th>
+                        <th>Hora comienzo</th>
+                        <th>Km iniciales</th>
+                        <th>Km finales</th>
+                        <th>Descripción de la clase</th>
+                        <th>Observaciones</th>
+                        <th>Firma del alumno</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyExpediente">
+                    <tr><td colspan="8">Cargando expediente...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
 
     <script>
 
@@ -1554,6 +1647,7 @@
         let reservasTodas = {};
         let reservasUsuario = [];
         let eventos = [];
+        let alumnoExpedienteActual = null;
 
         async function agregarAlumno() {
             const email = document.getElementById('emailAlumno').value.trim();
@@ -1774,6 +1868,13 @@
                     <div class="popup-datos-row">
                         <span class="popup-datos-label"><i class="fas fa-coins"></i> Créditos</span>
                         <span class="popup-datos-value creditos">${alumnoData.creditos ?? 0}</span>
+                    </div>
+                    <div class="popup-datos-row">
+                        <button type="button"
+                                class="cta-btn-reservar"
+                                onclick="abrirPopupExpediente('${usuarioId}', '${alumnoId}', '${alumnoData.nombre}', '${alumnoData.Apellidos}')">
+                            <i class="fas fa-folder-open"></i> Expediente
+                        </button>
                     </div>
                     <div class="popup-form-sep"></div>
                     <div class="popup-datos-row" style="flex-direction: column;">
@@ -3145,7 +3246,128 @@
                 console.error('❌ #total-general NO ENCONTRADO');
             }
         }
-
+        
+        async function abrirPopupExpediente(usuarioId, alumnoId, nombre, apellidos) {
+            try {
+                alumnoExpedienteActual = {
+                    usuarioId: usuarioId,
+                    alumnoId: alumnoId,
+                    nombre: nombre || "",
+                    apellidos: apellidos || ""
+                };
+        
+                document.getElementById("tituloExpediente").innerHTML =
+                    `<i class="fas fa-folder-open"></i> Expediente de ${nombre || ""} ${apellidos || ""}`;
+        
+                const snapshot = await db.collection("reservas")
+                    .where("usuarioId", "==", usuarioId)
+                    .where("estado", "==", "confirmada")
+                    .get();
+        
+                const reservas = [];
+        
+                snapshot.forEach(doc => {
+                    const reserva = doc.data();
+                    reservas.push({
+                        id: doc.id,
+                        ...reserva
+                    });
+                });
+        
+                reservas.sort((a, b) => {
+                    const fechaA = obtenerFechaReserva(a);
+                    const fechaB = obtenerFechaReserva(b);
+                    return fechaA - fechaB;
+                });
+        
+                const tbody = document.getElementById("tbodyExpediente");
+                tbody.innerHTML = "";
+        
+                if (reservas.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">No hay reservas confirmadas.</td></tr>';
+                } else {
+                    reservas.forEach(reserva => {
+                        const fila = document.createElement("tr");
+        
+                        const fecha = reserva.fecha && typeof reserva.fecha.toDate === "function"
+                            ? reserva.fecha.toDate()
+                            : new Date(reserva.fecha);
+        
+                        const fechaTexto = isNaN(fecha)
+                            ? "-"
+                            : fecha.toLocaleDateString("es-ES");
+        
+                        const hora = reserva.hora || reserva.horaComienzo || reserva.horaInicio || "";
+        
+                        const kmInicial = reserva.kmInicial ?? reserva.kilometrosIniciales ?? "";
+                        const kmFinal = reserva.kmFinal ?? reserva.kilometrosFinales ?? "";
+                        const descripcion = reserva.descripcion || reserva.descripcionClase || "";
+                        const observaciones = reserva.observaciones || "";
+                        const firma = reserva.firmaAlumno || reserva.firma || "";
+        
+                        fila.innerHTML = `
+                            <td><input type="checkbox" class="expediente-seleccion" value="${reserva.id}" aria-label="Seleccionar clase"></td>
+                            <td>${fechaTexto}</td>
+                            <td>${hora}</td>
+                            <td><input type="number" name="kmInicial" value="${escapeHtml(kmInicial)}" min="0" step="1"></td>
+                            <td><input type="number" name="kmFinal" value="${escapeHtml(kmFinal)}" min="0" step="1"></td>
+                            <td><textarea name="descripcion">${escapeHtml(descripcion)}</textarea></td>
+                            <td><textarea name="observaciones">${escapeHtml(observaciones)}</textarea></td>
+                            <td>${firma
+                                ? `<img class="firma-expediente" src="${escapeHtml(firma)}" alt="Firma del alumno">`
+                                : '<span>Sin firma</span>'}</td>
+                        `;
+        
+                        fila.dataset.reservaId = reserva.id;
+                        tbody.appendChild(fila);
+                    });
+                }
+        
+                document.getElementById("popupExpediente").style.display = "block";
+            } catch (error) {
+                console.error("Error al cargar el expediente:", error);
+                alert("No se pudo cargar el expediente del alumno.");
+            }
+        }
+        
+        function obtenerFechaReserva(reserva) {
+            if (reserva.fecha && typeof reserva.fecha.toDate === "function") {
+                return reserva.fecha.toDate();
+            }
+            if (reserva.fecha) {
+                const fecha = new Date(reserva.fecha);
+                if (!isNaN(fecha)) return fecha;
+            }
+            return new Date(0);
+        }
+        
+        function cerrarPopupExpediente() {
+            document.getElementById("popupExpediente").style.display = "none";
+        }
+        
+        function escapeHtml(valor) {
+            if (valor === null || valor === undefined) return "";
+            return String(valor)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+        
+        document.addEventListener("change", function(event) {
+            if (event.target.id === "seleccionarTodasExpediente") {
+                document.querySelectorAll(".expediente-seleccion").forEach(checkbox => {
+                    checkbox.checked = event.target.checked;
+                });
+            }
+        });
+        
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                cerrarPopupExpediente();
+            }
+        });
 
     </script>
 </body>
