@@ -1681,10 +1681,10 @@
                     <tr>
                         <th><input type="checkbox" id="seleccionarTodasExpediente" aria-label="Seleccionar todas las clases"></th>
                         <th>Fecha</th>
-                        <th>Hora comienzo</th>
-                        <th>Km iniciales</th>
-                        <th>Km finales</th>
-                        <th>Descripción de la clase</th>
+                        <th>Hora</th>
+                        <th>Km inicial</th>
+                        <th>Km final</th>
+                        <th>Ejercicio</th>
                         <th>Observaciones</th>
                         <th>Firma del alumno</th>
                     </tr>
@@ -3120,10 +3120,6 @@
             return tabla;
         }
 
-
-
-
-
         function createCalendar() {
             const grid = document.getElementById('div-pdf');
             grid.innerHTML = '';
@@ -3379,8 +3375,8 @@
                             <td><input type="checkbox" class="expediente-seleccion" value="${reserva.id}" aria-label="Seleccionar clase"></td>
                             <td>${fechaTexto}</td>
                             <td>${hora}</td>
-                            <td><input type="number" name="kmInicial" value="${escapeHtml(kmInicial)}" min="0" step="1"></td>
-                            <td><input type="number" name="kmFinal" value="${escapeHtml(kmFinal)}" min="0" step="1"></td>
+                            <td><input type="text" name="kmInicial" value="${escapeHtml(kmInicial)}" inputmode="numeric" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
+                            <td><input type="text" name="kmFinal" value="${escapeHtml(kmFinal)}" inputmode="numeric" pattern="[0-9]*" oninput="this.value = this.value.replace(/[^0-9]/g, '')"></td>
                             <td><textarea name="descripcion">${escapeHtml(descripcion)}</textarea></td>
                             <td><textarea name="observaciones">${escapeHtml(observaciones)}</textarea></td>
                             <td>${firma
