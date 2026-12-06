@@ -1497,6 +1497,27 @@
             object-fit: contain;
         }
 
+        .reserva-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .reserva-controles {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: nowrap;
+        }
+        
+        .reserva-controles select {
+            min-width: 0;
+        }
+        
+        .reserva-controles button {
+            white-space: nowrap;
+        }
+        
     </style>
 </head>
 <body class="oculto">
@@ -1877,14 +1898,25 @@
                         </button>
                     </div>
                     <div class="popup-form-sep"></div>
-                    <div class="popup-datos-row" style="flex-direction: column;">
-                        <span class="popup-datos-label" style="margin-bottom:8px">
-                        <i class="fas fa-calendar-plus"></i> Reserva en nombre del alumno:
+                    <div class="popup-datos-row reserva-form">
+                        <span class="popup-datos-label">
+                            <i class="fas fa-calendar-plus"></i> Reserva en nombre del alumno:
                         </span>
-                        <label for="dia">Día:</label><select id="dia" required></select>
-                        <label for="hora">Hora:</label><select id="hora" required></select>
-                        <!--<input type="text" id="horaReserva" placeholder="Ej: 10:00">-->
-                        <button class="cta-btn-reservar" onclick="hacerReserva('${usuarioId}', '${alumnoId}', '${alumnoData.nombre}', '${alumnoData.Apellidos}')" ${alumnoData.creditos <= 0 ? "disabled" : ""}>Reservar</button>
+                    
+                        <div class="reserva-controles">
+                            <label for="dia">Día:</label>
+                            <select id="dia" required></select>
+                    
+                            <label for="hora">Hora:</label>
+                            <select id="hora" required></select>
+                    
+                            <button class="cta-btn-reservar"
+                                    onclick="hacerReserva('${usuarioId}', '${alumnoId}', '${alumnoData.nombre}', '${alumnoData.Apellidos}')"
+                                    ${alumnoData.creditos <= 0 ? "disabled" : ""}>
+                                Reservar
+                            </button>
+                        </div>
+                    
                         <div id="errorReserva"></div>
                     </div>
                 `;
