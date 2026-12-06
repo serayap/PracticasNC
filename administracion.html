@@ -1517,6 +1517,44 @@
         .reserva-controles button {
             white-space: nowrap;
         }
+        #popupAlumno .popup-datos-row.reserva-row {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        
+        #popupAlumno .reserva-titulo {
+            margin-bottom: 8px;
+        }
+        
+        #popupAlumno .reserva-controles {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        #popupAlumno .reserva-controles select {
+            flex: 1 1 100px;
+            min-width: 0;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+        
+        #popupAlumno .reserva-controles button.cta-btn-reservar {
+            flex: 0 1 auto;
+            max-width: 100%;
+            margin: 0;
+            box-sizing: border-box;
+        }
+        
+        #popupAlumno #errorReserva {
+            width: 100%;
+            overflow-wrap: anywhere;
+        }
         
     </style>
 </head>
@@ -1898,8 +1936,8 @@
                         </button>
                     </div>
                     <div class="popup-form-sep"></div>
-                    <div class="popup-datos-row reserva-form">
-                        <span class="popup-datos-label">
+                    <div class="popup-datos-row reserva-row">
+                        <span class="popup-datos-label reserva-titulo">
                             <i class="fas fa-calendar-plus"></i> Reserva en nombre del alumno:
                         </span>
                     
