@@ -3439,16 +3439,19 @@
                             reserva.kilometrosFinales
                         );
                         const descripcion = primerDatoNoVacio(
-                            datosExpediente.descripcion,
+                            datosExpediente.Ejercicio,
+                            reserva.Ejercicio,
                             reserva.descripcion,
                             reserva.descripcionClase
                         );
                         const observaciones = primerDatoNoVacio(
-                            datosExpediente.observaciones,
+                            datosExpediente.Observaciones,
+                            reserva.Observaciones,
                             reserva.observaciones
                         );
                         const firma = primerDatoNoVacio(
-                            datosExpediente.firmaAlumno,
+                            datosExpediente.Firma,
+                            reserva.Firma,
                             reserva.firmaAlumno,
                             reserva.firma
                         );
@@ -3550,22 +3553,34 @@
         
             try {
                 const ref = db.collection("Expediente").doc(reservaId);
-                const documento = await ref.get();
-        
+                const documento = await ref.get();        
+                const reservaDoc = await db.collection("reservas").doc(reservaId).get();
+
+                if (!reservaDoc.exists) {
+                    throw new Error("No se encontró la reserva original.");
+                }
+                
+                const reservaOriginal = reservaDoc.data();
+                const kmInicialTexto = filaClase.querySelector('[name="kmInicial"]').value.trim();
+                const kmFinalTexto = filaClase.querySelector('[name="kmFinal"]').value.trim();
+                
                 const datos = {
                     reservaId,
                     usuarioId: alumnoExpedienteActual.usuarioId,
-                    alumnoId: alumnoExpedienteActual.alumnoId,
-                    nombre: alumnoExpedienteActual.nombre,
-                    apellidos: alumnoExpedienteActual.apellidos,
-                    fecha: filaClase.cells[1].textContent.trim(),
-                    hora: filaClase.cells[2].textContent.trim(),
-                    kmInicial: filaClase.querySelector('[name="kmInicial"]').value.trim(),
-                    kmFinal: filaClase.querySelector('[name="kmFinal"]').value.trim(),
-                    descripcion: filaClase.querySelector('[name="descripcion"]').value.trim(),
-                    observaciones: filaClase.querySelector('[name="observaciones"]').value.trim(),
-                    firmaAlumno: filaAcciones.querySelector(".firma-expediente")
-                        ?.getAttribute("src") || ""
+                    usuarioNombre: alumnoExpedienteActual.nombre,
+                    usuarioApellidos: alumnoExpedienteActual.apellidos,
+                
+                    // Conserva los tipos originales de Firestore para fecha y hora.
+                    fecha: reservaOriginal.fecha || null,
+                    hora: reservaOriginal.hora || null,
+                
+                    kmInicial: kmInicialTexto === "" ? null : Number(kmInicialTexto),
+                    kmFinal: kmFinalTexto === "" ? null : Number(kmFinalTexto),
+                    Ejercicio: filaClase.querySelector('[name="descripcion"]').value.trim(),
+                    Observaciones: filaClase.querySelector('[name="observaciones"]').value.trim(),
+                    Firma: filaAcciones.querySelector(".firma-expediente")
+                        ?.getAttribute("src") || "",
+                    informepdf: false
                 };
         
                 if (!documento.exists) {
@@ -3588,24 +3603,34 @@
                     "observaciones",
                     "firmaAlumno"
                 ];
+                const campos = ["kmInicial", "kmFinal", "Ejercicio", "Observaciones", "Firma"];
                 const cambios = {};
-        
+                
                 campos.forEach(campo => {
                     const valorActual = datosExistentes[campo];
-                    const estaVacio = valorActual === null ||
-                        valorActual === undefined ||
-                        String(valorActual).trim() === "";
-        
-                    if (estaVacio && String(datos[campo] || "").trim() !== "") {
-                        cambios[campo] = datos[campo];
+                
+                    // En tu documento, 0 significa que los kilómetros aún están vacíos.
+                    const estaVacio = campo === "kmInicial" || campo === "kmFinal"
+                        ? valorActual === null || valorActual === undefined || valorActual === 0
+                        : valorActual === null ||
+                          valorActual === undefined ||
+                          String(valorActual).trim() === "";
+                
+                    const nuevoValor = datos[campo];
+                    const hayNuevoValor = nuevoValor !== null &&
+                        nuevoValor !== undefined &&
+                        String(nuevoValor).trim() !== "";
+                
+                    if (estaVacio && hayNuevoValor) {
+                        cambios[campo] = nuevoValor;
                     }
                 });
-        
+                
                 if (Object.keys(cambios).length === 0) {
                     alert("No hay campos vacíos que completar con los datos actuales.");
                     return;
                 }
-        
+                
                 cambios.actualizadoEn = firebase.firestore.FieldValue.serverTimestamp();
                 await ref.set(cambios, { merge: true });
                 alert("Se han completado los campos vacíos del expediente.");
