@@ -1571,7 +1571,7 @@
 
         .km-input {
             width: 7ch;
-            max-width: 100%;
+            max-width: 90%;
             box-sizing: border-box;
         }
 
@@ -1721,10 +1721,10 @@
                 min-width: 720px;
             }
         
-            #tablaExpediente textarea,
-            #tablaExpediente input {
-                font-size: 12px;
-            }
+           #tablaExpediente input[type="text"],
+           #tablaExpediente textarea {
+                font-size: 13px;
+           }
         
             #tablaExpediente th,
             #tablaExpediente td {
@@ -1808,6 +1808,18 @@
         #tablaExpediente .abrir-firma,
         #tablaExpediente .guardar-expediente {
             margin: 0;
+        }
+
+        #tablaExpediente input[type="text"],
+        #tablaExpediente textarea {
+            font-size: 13px;
+        }
+        
+        @media (max-width: 600px) {
+            #tablaExpediente input[type="text"],
+            #tablaExpediente textarea {
+                font-size: 14px;
+            }
         }
     </style>
 </head>
