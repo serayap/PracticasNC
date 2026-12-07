@@ -1697,7 +1697,7 @@
         }
         
         @media (max-width: 600px) {
-             #popupExpediente {
+            #popupExpediente {
                 inset: 8px;
                 transform: none;
                 width: auto;
@@ -1706,17 +1706,23 @@
                 border-radius: 10px;
             }
         
+            #popupExpediente .tabla-responsive {
+                max-height: calc(100dvh - 75px);
+                overflow: auto;
+            }
+        
             #popupExpediente h2 {
                 margin: 8px 38px 10px 0;
                 font-size: 1.2rem;
             }
-        
-            #popupExpediente .tabla-responsive {
-                max-height: calc(100dvh - 75px);
-            }
-        
+                
             #tablaExpediente {
                 min-width: 720px;
+            }
+        
+            #tablaExpediente textarea,
+            #tablaExpediente input {
+                font-size: 16px;
             }
         
             #tablaExpediente th,
@@ -1724,13 +1730,7 @@
                 padding: 6px;
                 font-size: 12px;
             }
-        
-            #tablaExpediente textarea {
-                min-width: 140px;
-                min-height: 58px;
-                font-size: 16px;
-            }
-        
+                
             #tablaExpediente .expediente-firma-acciones {
                 flex-wrap: wrap;
                 gap: 8px;
