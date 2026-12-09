@@ -3731,6 +3731,8 @@
                             </td>
                         `;
                         tbody.appendChild(filaAcciones);
+                        const botonAbrirFirma = filaAcciones.querySelector(".abrir-firma");
+                        botonAbrirFirma.dataset.firma = firma || "";
                     });
                 }
         
@@ -3815,8 +3817,7 @@
                     kmFinal: kmFinalTexto === "" ? null : Number(kmFinalTexto),
                     Ejercicio: filaClase.querySelector('[name="descripcion"]').value.trim(),
                     Observaciones: filaClase.querySelector('[name="observaciones"]').value.trim(),
-                    Firma: filaAcciones.querySelector(".firma-expediente")
-                        ?.getAttribute("src") || "",
+                    Firma: filaAcciones.querySelector(".abrir-firma")?.dataset.firma || "",
                     informepdf: false
                 };
         
@@ -3838,20 +3839,34 @@
                 
                 campos.forEach(campo => {
                     const valorActual = datosExistentes[campo];
+                    const nuevoValor = datos[campo];
                 
-                    // En tu documento, 0 significa que los kilómetros aún están vacíos.
-                    const estaVacio = campo === "kmInicial" || campo === "kmFinal"
-                        ? valorActual === null || valorActual === undefined || valorActual === 0
+                    const hayNuevoValor =
+                        nuevoValor !== null &&
+                        nuevoValor !== undefined &&
+                        String(nuevoValor).trim() !== "";
+                
+                    if (!hayNuevoValor) return;
+                
+                    // La firma se puede reemplazar si el alumno dibuja una nueva.
+                    if (campo === "Firma") {
+                        if (nuevoValor !== (valorActual || "")) {
+                            cambios.Firma = nuevoValor;
+                        }
+                        return;
+                    }
+                
+                    // En Firestore, 0 representa un campo de kilómetros aún vacío.
+                    const esKilometraje = campo === "kmInicial" || campo === "kmFinal";
+                    const estaVacio = esKilometraje
+                        ? valorActual === null ||
+                          valorActual === undefined ||
+                          valorActual === 0
                         : valorActual === null ||
                           valorActual === undefined ||
                           String(valorActual).trim() === "";
                 
-                    const nuevoValor = datos[campo];
-                    const hayNuevoValor = nuevoValor !== null &&
-                        nuevoValor !== undefined &&
-                        String(nuevoValor).trim() !== "";
-                
-                    if (estaVacio && hayNuevoValor) {
+                    if (estaVacio) {
                         cambios[campo] = nuevoValor;
                     }
                 });
@@ -3923,21 +3938,22 @@
                 return;
             }
         
-            const imagen = document.querySelector(
+            const botonFirma = document.querySelector(
                 `#tbodyExpediente .expediente-acciones .abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
-            )?.parentElement.querySelector(".firma-expediente");
+            );
         
-            if (!imagen) {
-                alert("No se encontró el espacio para mostrar la firma.");
+            if (!botonFirma) {
+                alert("No se encontró el botón de firma de esta clase.");
                 return;
             }
         
-            imagen.src = document.getElementById("canvasFirma").toDataURL("image/png");
-            imagen.style.display = "block";
+            const firmaDataUrl = document
+                .getElementById("canvasFirma")
+                .toDataURL("image/png");
         
-            const botonFirma = document.querySelector(
-                `.abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
-            );
+            // Guardar la firma temporalmente en el botón para que el guardado
+            // de la clase pueda leerla aunque la imagen de vista previa esté oculta.
+            botonFirma.dataset.firma = firmaDataUrl;
             botonFirma.textContent = "Ver o cambiar firma";
         
             cerrarPopupFirma();
