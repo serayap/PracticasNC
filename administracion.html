@@ -3920,6 +3920,7 @@
             const botonFirma = document.querySelector(
                 `#tbodyExpediente .abrir-firma[data-reserva-id="${CSS.escape(reservaId)}"]`
             );
+        
             const firmaGuardada = botonFirma?.dataset.firma || "";
         
             const popup = document.getElementById("popupFirma");
@@ -3929,20 +3930,32 @@
             requestAnimationFrame(() => {
                 prepararCanvasFirma();
         
-                if (!firmaGuardada) return;
-        
                 const canvas = document.getElementById("canvasFirma");
                 const ctx = canvas.getContext("2d");
+                const rect = canvas.getBoundingClientRect();
+        
+                ctx.clearRect(0, 0, rect.width, rect.height);
+        
+                if (!firmaGuardada) return;
+        
                 const imagenFirma = new Image();
         
                 imagenFirma.onload = () => {
-                    const rect = canvas.getBoundingClientRect();
-                    ctx.drawImage(imagenFirma, 0, 0, rect.width, rect.height);
+                    ctx.drawImage(
+                        imagenFirma,
+                        0,
+                        0,
+                        rect.width,
+                        rect.height
+                    );
+        
+                    // Se considera válida aunque no haya sido dibujada desde cero.
                     firmaDibujada = true;
                 };
         
                 imagenFirma.onerror = () => {
-                    console.error("No se pudo cargar la firma guardada.");
+                    console.error("La firma guardada no pudo cargarse en el canvas.");
+                    firmaDibujada = false;
                 };
         
                 imagenFirma.src = firmaGuardada;
