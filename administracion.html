@@ -3870,6 +3870,13 @@
                         cambios[campo] = nuevoValor;
                     }
                 });
+
+                const firmaNueva = datos.Firma || "";
+                const firmaAnterior = datosExistentes.Firma || "";
+                
+                if (firmaNueva && firmaNueva !== firmaAnterior) {
+                    cambios.Firma = firmaNueva;
+                }
                 
                 if (Object.keys(cambios).length === 0) {
                     alert("No hay campos vacíos que completar con los datos actuales.");
@@ -3910,12 +3917,35 @@
             reservaFirmaActiva = reservaId;
             firmaDibujada = false;
         
+            const botonFirma = document.querySelector(
+                `#tbodyExpediente .abrir-firma[data-reserva-id="${CSS.escape(reservaId)}"]`
+            );
+            const firmaGuardada = botonFirma?.dataset.firma || "";
+        
             const popup = document.getElementById("popupFirma");
             popup.style.display = "flex";
             popup.setAttribute("aria-hidden", "false");
         
             requestAnimationFrame(() => {
                 prepararCanvasFirma();
+        
+                if (!firmaGuardada) return;
+        
+                const canvas = document.getElementById("canvasFirma");
+                const ctx = canvas.getContext("2d");
+                const imagenFirma = new Image();
+        
+                imagenFirma.onload = () => {
+                    const rect = canvas.getBoundingClientRect();
+                    ctx.drawImage(imagenFirma, 0, 0, rect.width, rect.height);
+                    firmaDibujada = true;
+                };
+        
+                imagenFirma.onerror = () => {
+                    console.error("No se pudo cargar la firma guardada.");
+                };
+        
+                imagenFirma.src = firmaGuardada;
             });
         }
         
@@ -3933,13 +3963,13 @@
         }
         
         function aceptarFirma() {
-            if (!reservaFirmaActiva || !firmaDibujada) {
-                alert("Dibuja la firma antes de continuar.");
+            if (!reservaFirmaActiva) {
+                alert("No se ha seleccionado una clase.");
                 return;
             }
         
             const botonFirma = document.querySelector(
-                `#tbodyExpediente .expediente-acciones .abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
+                `#tbodyExpediente .abrir-firma[data-reserva-id="${CSS.escape(reservaFirmaActiva)}"]`
             );
         
             if (!botonFirma) {
@@ -3947,15 +3977,15 @@
                 return;
             }
         
-            const firmaDataUrl = document
-                .getElementById("canvasFirma")
-                .toDataURL("image/png");
+            if (!firmaDibujada && !botonFirma.dataset.firma) {
+                alert("Dibuja la firma antes de continuar.");
+                return;
+            }
         
-            // Guardar la firma temporalmente en el botón para que el guardado
-            // de la clase pueda leerla aunque la imagen de vista previa esté oculta.
-            botonFirma.dataset.firma = firmaDataUrl;
+            botonFirma.dataset.firma =
+                document.getElementById("canvasFirma").toDataURL("image/png");
+        
             botonFirma.textContent = "Ver o cambiar firma";
-        
             cerrarPopupFirma();
         }
         
