@@ -1958,6 +1958,9 @@
                 </tbody>
             </table>
         </div>
+        <div class="expediente-boton-imprimir">
+            <button type="button" id="imprimirExpediente">Imprimir</button>
+        </div>
     </div>
     <div id="popupFirma" class="popup-firma" aria-hidden="true">
         <div class="popup-firma-contenido" role="dialog" aria-modal="true" aria-labelledby="tituloPopupFirma">
@@ -4048,6 +4051,120 @@
         function terminarDibujoFirma() {
             dibujandoFirma = false;
         }
+
+        async function imprimirExpedienteSeleccionado() {
+            const seleccionadas = [...document.querySelectorAll("#tbodyExpediente .expediente-seleccion:checked")];
+        
+            if (seleccionadas.length === 0) { alert("Marca al menos una clase para imprimir."); return; }
+        
+            if (typeof html2pdf !== "function") { alert("No se pudo cargar la herramienta para generar PDF."); return; }
+        
+            const alumno = alumnoExpedienteActual || {};
+            let emailAlumno = "";
+        
+            // alumnoId es el ID del documento del alumno en usuarios_registrados.
+            if (alumno.alumnoId) {
+                try {
+                    const alumnoDoc = await db
+                        .collection("usuarios_registrados")
+                        .doc(alumno.alumnoId)
+                        .get();
+        
+                    if (alumnoDoc.exists) {
+                        emailAlumno = alumnoDoc.data().email || "";
+                    }
+                } catch (error) {
+                    console.warn("No se pudo recuperar el email del alumno:", error);
+                }
+            }
+        
+            const filasClases = seleccionadas.map(checkbox => {
+                const fila = checkbox.closest("tr");
+                const celdas = fila.querySelectorAll("td");
+        
+                return `<tr><td>${escapeHtml(celdas[1]?.textContent.trim() || "")}</td><td>${escapeHtml(celdas[2]?.textContent.trim() || "")}</td><td>${escapeHtml(fila.querySelector('[name="kmInicial"]')?.value || "")}</td><td>${escapeHtml(fila.querySelector('[name="kmFinal"]')?.value || "")}</td><td>${escapeHtml(fila.querySelector('[name="descripcion"]')?.value || "")}</td><td>${escapeHtml(fila.querySelector('[name="observaciones"]')?.value || "")}</td></tr>`;
+            }).join("");
+        
+            const pdf = document.createElement("div");
+            pdf.innerHTML = `
+                <h1>Expediente de clases prácticas</h1>
+                <table><tr><th colspan="2">Autoescuela y profesor</th></tr><tr><td>Autoescuela</td><td>Autoescuela Nuevos Conductores</td></tr><tr><td>Profesor</td><td>Carlos</td></tr><tr><td>Domicilio</td><td>[Añadir domicilio]</td></tr><tr><td>Teléfono</td><td>[Añadir teléfono]</td></tr></table>       
+                <table><tr><th colspan="2">Datos del alumno</th></tr><tr><td>Nombre y apellidos</td><td>${escapeHtml(`${alumno.nombre || ""} ${alumno.apellidos || ""}`.trim())}</td></tr><tr><td>Email</td><td>${escapeHtml(emailAlumno)}</td></tr><tr><td>Identificador</td><td>${escapeHtml(alumno.alumnoId || "")}</td></tr></table>
+                <table class="clases"><thead><tr><th>Fecha</th><th>Hora</th><th>Km inicial</th><th>Km final</th><th>Ejercicio</th><th>Observaciones</th></tr></thead><tbody>${filasClases}</tbody></table>
+                <table class="firmas"><tr><th colspan="2">Firmas</th></tr><tr><td>Firma del alumno</td><td>Firma del profesor</td></tr><tr><td class="linea-firma"></td><td class="linea-firma"></td></tr><tr><td>Fecha: __________________</td><td>Fecha: __________________</td></tr></table>
+            `;
+        
+            pdf.style.cssText = `
+                position: fixed;
+                left: -10000px;
+                top: 0;
+                width: 190mm;
+                padding: 0;
+                background: white;
+                color: #222;
+                font: 10pt Arial, sans-serif;
+            `;
+        
+            const style = document.createElement("style");
+            style.textContent = `
+                h1 {
+                    margin: 0 0 14px;
+                    text-align: center;
+                    font-size: 16pt;
+                }
+                table {
+                    width: 100%;
+                    margin: 0 0 12px;
+                    border-collapse: collapse;
+                    page-break-inside: auto;
+                }
+                th, td {
+                    border: 1px solid #555;
+                    padding: 6px;
+                    text-align: left;
+                    vertical-align: top;
+                    overflow-wrap: anywhere;
+                }
+                th {
+                    background: #e8eef5;
+                }
+                thead {
+                    display: table-header-group;
+                }
+                tr {
+                    page-break-inside: avoid;
+                }
+                .linea-firma {
+                    height: 55px;
+                }
+            `;
+        
+            pdf.prepend(style);
+            document.body.appendChild(pdf);
+        
+            const nombreArchivo = `Expediente_${alumno.apellidos || ""}_${alumno.nombre || ""}`
+                .trim()
+                .replace(/[^\w-]+/g, "_");
+        
+            try {
+                await html2pdf()
+                    .set({
+                        margin: 12,
+                        filename: `${nombreArchivo || "Expediente"}.pdf`,
+                        image: { type: "jpeg", quality: 0.98 },
+                        html2canvas: { scale: 2, useCORS: true },
+                        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                        pagebreak: { mode: ["css", "legacy"] }
+                    })
+                    .from(pdf)
+                    .save();
+            } catch (error) {
+                console.error("Error generando el PDF del expediente:", error);
+                alert("No se pudo generar el PDF.");
+            } finally {
+                pdf.remove();
+            }
+        }
         
         canvasFirma.addEventListener("pointerup", terminarDibujoFirma);
         canvasFirma.addEventListener("pointercancel", terminarDibujoFirma);
@@ -4068,6 +4185,12 @@
         document.addEventListener("keydown", function(event) {
             if (event.key === "Escape") {
                 cerrarPopupExpediente();
+            }
+        });
+
+        document.addEventListener("click", event => {
+            if (event.target.closest("#imprimirExpediente")) {
+                imprimirExpedienteSeleccionado();
             }
         });
 
