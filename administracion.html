@@ -4116,17 +4116,17 @@
             `;
         
             pdf.style.cssText = `
-                position: fixed;
+                position: absolute;
                 left: 0;
                 top: 0;
                 width: 190mm;
-                padding: 0;
-                background: white;
-                color: #222;
+                min-height: 270mm;
+                padding: 12mm;
+                box-sizing: border-box;
+                background: #ffffff;
+                color: #222222;
                 font: 10pt Arial, sans-serif;
-                opacity: 0;
-                pointer-events: none;
-                z-index: -1;
+                z-index: 10000;
             `;
         
             const style = document.createElement("style");
@@ -4180,21 +4180,14 @@
                             scale: 2,
                             useCORS: true,
                             backgroundColor: "#ffffff",
-                            onclone: clonedDocument => {
-                                const pdfClonado = clonedDocument.getElementById("expedientePdfTemporal");
-                        
-                                if (pdfClonado) {
-                                    pdfClonado.style.left = "0";
-                                    pdfClonado.style.top = "0";
-                                    pdfClonado.style.opacity = "1";
-                                    pdfClonado.style.zIndex = "99999";
-                                }
-                            }
+                            scrollX: 0,
+                            scrollY: 0
                         },
                         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
                         pagebreak: { mode: ["css", "legacy"] }
                     })
                     .from(pdf)
+                    console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});    
                     .save();
             } catch (error) {
                 console.error("Error generando el PDF del expediente:", error);
