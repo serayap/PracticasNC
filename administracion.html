@@ -4116,17 +4116,19 @@
             `;
         
             pdf.style.cssText = `
-                position: absolute;
+                position: fixed;
                 left: 0;
                 top: 0;
                 width: 190mm;
-                min-height: 270mm;
                 padding: 12mm;
                 box-sizing: border-box;
                 background: #ffffff;
                 color: #222222;
                 font: 10pt Arial, sans-serif;
-                z-index: 10000;
+                opacity: 1;
+                visibility: visible;
+                pointer-events: none;
+                z-index: 99999;
             `;
         
             const style = document.createElement("style");
@@ -4165,13 +4167,19 @@
         
             pdf.prepend(style);
             document.body.appendChild(pdf);
+
+            await new Promise(resolve =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(resolve)
+                )
+            );
         
             const nombreArchivo = `Expediente_${alumno.apellidos || ""}_${alumno.nombre || ""}`
                 .trim()
                 .replace(/[^\w-]+/g, "_");
         
             try {
-                console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});
+                //console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});
                 await html2pdf()
                     .set({
                         margin: 12,
