@@ -4227,26 +4227,25 @@
                         -webkit-print-color-adjust: exact !important;
                     }
         
-                    #div-pdf .expediente-modelo table {
+                    #div-pdf .expediente-modelo table.tabla-clases {
                         width: 100% !important;
-                        margin: 0 !important;
-                        border-collapse: collapse !important;
                         table-layout: fixed !important;
-                        background: #fff !important;
+                        border-collapse: collapse !important;
                     }
-        
-                    #div-pdf .expediente-modelo th,
-                    #div-pdf .expediente-modelo td {
-                        height: auto !important;
-                        min-height: 0 !important;
-                        padding: 4px !important;
-                        border: 1px solid #555 !important;
-                        background: #fff !important;
-                        color: #111 !important;
-                        font: 9px Arial, sans-serif !important;
-                        line-height: 1.2 !important;
+                    
+                    #div-pdf .expediente-modelo .tabla-clases th,
+                    #div-pdf .expediente-modelo .tabla-clases td {
                         overflow-wrap: anywhere !important;
-                        vertical-align: middle !important;
+                        word-break: normal !important;
+                    }
+                    
+                    #div-pdf .expediente-modelo .tabla-clases td:nth-child(6) {
+                        white-space: pre-wrap !important;
+                    }
+                    
+                    #div-pdf .expediente-modelo .tabla-clases th {
+                        font-size: 8px !important;
+                        padding: 3px 2px !important;
                     }
         
                     #div-pdf .expediente-modelo .etiqueta {
@@ -4402,15 +4401,24 @@
         
                     <div class="seccion-titulo">CLASES</div>
                     <table class="tabla-clases">
+                        <colgroup>
+                            <col style="width: 8%">
+                            <col style="width: 9%">
+                            <col style="width: 20%">
+                            <col style="width: 8%">
+                            <col style="width: 8%">
+                            <col style="width: 38%">
+                            <col style="width: 9%">
+                        </colgroup>
                         <thead>
                             <tr>
-                                <th style="width:10%">Fecha</th>
-                                <th style="width:11%">Hora</th>
-                                <th style="width:25%">Ejercicio</th>
-                                <th style="width:10%">Km inicial</th>
-                                <th style="width:10%">Km final</th>
-                                <th style="width:22%">Observaciones</th>
-                                <th style="width:12%">Firma del alumno</th>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Ejercicio</th>
+                                <th>Km inicial</th>
+                                <th>Km final</th>
+                                <th>Observaciones</th>
+                                <th>Firma del alumno</th>
                             </tr>
                         </thead>
                         <tbody>${filasClases}</tbody>
