@@ -4187,7 +4187,7 @@
                         pagebreak: { mode: ["css", "legacy"] }
                     })
                     .from(pdf)
-                    console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});    
+                    //console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});    
                     .save();
             } catch (error) {
                 console.error("Error generando el PDF del expediente:", error);
