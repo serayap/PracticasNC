@@ -4171,6 +4171,7 @@
                 .replace(/[^\w-]+/g, "_");
         
             try {
+                console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});
                 await html2pdf()
                     .set({
                         margin: 12,
@@ -4186,8 +4187,7 @@
                         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
                         pagebreak: { mode: ["css", "legacy"] }
                     })
-                    .from(pdf)
-                    //console.log({ html: pdf.innerHTML, ancho: pdf.offsetWidth, alto: pdf.offsetHeight, rect: pdf.getBoundingClientRect()});    
+                    .from(pdf)                        
                     .save();
             } catch (error) {
                 console.error("Error generando el PDF del expediente:", error);
