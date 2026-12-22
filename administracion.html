@@ -1841,7 +1841,27 @@
             font-weight: 600;
             cursor: pointer;
         }
-    </style>
+    
+        #popupExpediente .expediente-datos-manuales {
+            display: grid;
+            grid-template-columns: minmax(125px,1fr) minmax(220px,2fr) minmax(100px,.75fr) minmax(150px,1.25fr);
+            gap: 10px;
+            margin: 12px 0 16px;
+        }
+        #popupExpediente .expediente-datos-manuales label {
+            display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 600;
+        }
+        #popupExpediente .expediente-datos-manuales input {
+            width: 100%; box-sizing: border-box; padding: 9px; border: 1px solid #aaa;
+            border-radius: 5px; background: #fff; color: #222; font: inherit;
+        }
+        @media(max-width:760px) {
+            #popupExpediente .expediente-datos-manuales {grid-template-columns:repeat(2,minmax(0,1fr));}
+        }
+        @media(max-width:450px) {
+            #popupExpediente .expediente-datos-manuales {grid-template-columns:minmax(0,1fr);}
+        }
+</style>
 </head>
 <body class="oculto">
     <div class="container">
@@ -1960,6 +1980,12 @@
     <div id="popupExpediente">
         <button type="button" class="cerrar-expediente" onclick="cerrarPopupExpediente()">&times;</button>
         <h2 id="tituloExpediente"><i class="fas fa-folder-open"></i> Expediente del alumno</h2>
+        <div class="expediente-datos-manuales">
+            <label for="expDni">DNI/NIE del alumno<input id="expDni" type="text" maxlength="20" autocomplete="off"></label>
+            <label for="expDireccion">Dirección<input id="expDireccion" type="text" maxlength="150" autocomplete="off"></label>
+            <label for="expCp">Código postal<input id="expCp" type="text" maxlength="10" autocomplete="off"></label>
+            <label for="expPoblacion">Población<input id="expPoblacion" type="text" maxlength="100" autocomplete="off"></label>
+        </div>
         <div class="tabla-responsive">
             <table id="tablaExpediente">
                 <thead>
@@ -3614,6 +3640,11 @@
         }
         
         async function abrirPopupExpediente(usuarioId, alumnoId, nombre, apellidos) {
+            // Limpiar los campos de impresión al cambiar de alumno.
+            ["expDni", "expDireccion", "expCp", "expPoblacion"].forEach(id => {
+                const campo = document.getElementById(id);
+                if (campo) campo.value = "";
+            });
             try {
                 alumnoExpedienteActual = {
                     usuarioId: usuarioId,
@@ -4139,11 +4170,12 @@
                 partesApellidos.slice(1).join(" ");
         
             const nombre = campoAlumno("nombre", "Nombre") || alumno.nombre || "";
-            const dni = campoAlumno("dni", "DNI", "dniNie", "DNI_NIE", "documentoIdentidad");
+            const datoManual = id => document.getElementById(id)?.value.trim() || "";
+            const dni = datoManual("expDni") || campoAlumno("dni", "DNI", "dniNie", "DNI_NIE", "documentoIdentidad");
             const permiso = campoAlumno("permiso", "Permiso", "permisoSolicitado", "licencia") || "B";
-            const direccion = campoAlumno("direccion", "Dirección", "domicilio", "Direccion");
-            const codigoPostal = campoAlumno("codigoPostal", "Código postal", "cp", "CP");
-            const poblacion = campoAlumno("poblacion", "Población", "localidad", "Localidad");
+            const direccion = datoManual("expDireccion") || campoAlumno("direccion", "Dirección", "domicilio", "Direccion");
+            const codigoPostal = datoManual("expCp") || campoAlumno("codigoPostal", "Código postal", "cp", "CP");
+            const poblacion = datoManual("expPoblacion") || campoAlumno("poblacion", "Población", "localidad", "Localidad");
             // El correo electrónico no se incluye en el PDF.
         
             const filasClases = seleccionadas.map(checkbox => {
