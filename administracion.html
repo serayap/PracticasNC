@@ -4537,6 +4537,105 @@
                     });
                 }));
         
+                // Paginación controlada: el pie permanece al final de la primera hoja.
+                // Las clases que no caben pasan a hojas de continuación, por filas completas.
+                const modelo = grid.querySelector(".expediente-modelo");
+                const tablaOriginal = modelo.querySelector("table.tabla-clases");
+                const tituloClases = tablaOriginal.previousElementSibling;
+                const tituloObservaciones = tablaOriginal.nextElementSibling;
+                const tablaObservaciones = tituloObservaciones.nextElementSibling;
+                const certificacion = tablaObservaciones.nextElementSibling;
+                const firmasFinales = certificacion.nextElementSibling;
+                const filasOriginales = [...tablaOriginal.querySelectorAll("tbody tr")];
+
+                // A4 con margen de 8 mm: superficie interior de 194 x 281 mm.
+                // Se deja un pequeño margen de seguridad frente al redondeo de html2pdf.
+                const ALTO_HOJA = 1040;
+                const margenSeguridad = 12;
+                const estilosPagina = document.createElement("style");
+                estilosPagina.textContent = `
+                    #div-pdf .pagina-expediente {
+                        position: relative !important;
+                        width: 100% !important;
+                        height: ${ALTO_HOJA}px !important;
+                        box-sizing: border-box !important;
+                        overflow: hidden !important;
+                        background: white !important;
+                        break-after: page !important;
+                        page-break-after: always !important;
+                    }
+                    #div-pdf .pagina-expediente:last-child {
+                        break-after: auto !important;
+                        page-break-after: auto !important;
+                    }
+                    #div-pdf .pie-primera-pagina {
+                        position: absolute !important;
+                        left: 0 !important;
+                        right: 0 !important;
+                        bottom: 0 !important;
+                        background: white !important;
+                    }
+                    #div-pdf .pagina-expediente .tabla-clases tbody tr {
+                        break-inside: avoid !important;
+                        page-break-inside: avoid !important;
+                    }
+                `;
+                grid.appendChild(estilosPagina);
+
+                const paginaPrimera = document.createElement("div");
+                paginaPrimera.className = "pagina-expediente";
+                const pie = document.createElement("div");
+                pie.className = "pie-primera-pagina";
+                [tituloObservaciones, tablaObservaciones, certificacion, firmasFinales]
+                    .forEach(elemento => pie.appendChild(elemento));
+                const cabecera = document.createElement("div");
+                // Conserva todas las cabeceras originales, incluida la de CLASES.
+                while (modelo.firstChild && modelo.firstChild !== tablaOriginal) {
+                    cabecera.appendChild(modelo.firstChild);
+                }
+                paginaPrimera.appendChild(cabecera);
+                paginaPrimera.appendChild(tablaOriginal);
+                paginaPrimera.appendChild(pie);
+                modelo.replaceChildren(paginaPrimera);
+
+                function tablaContinuacion() {
+                    const tabla = tablaOriginal.cloneNode(false);
+                    const colgroup = tablaOriginal.querySelector("colgroup");
+                    const thead = tablaOriginal.querySelector("thead");
+                    if (colgroup) tabla.appendChild(colgroup.cloneNode(true));
+                    if (thead) tabla.appendChild(thead.cloneNode(true));
+                    tabla.appendChild(document.createElement("tbody"));
+                    return tabla;
+                }
+                let pagina = paginaPrimera;
+                let tabla = tablaOriginal;
+                let cuerpo = tabla.querySelector("tbody");
+                cuerpo.replaceChildren();
+                const alturaPie = pie.getBoundingClientRect().height;
+                for (const fila of filasOriginales) {
+                    cuerpo.appendChild(fila);
+                    const limite = pagina === paginaPrimera
+                        ? ALTO_HOJA - alturaPie - margenSeguridad
+                        : ALTO_HOJA - margenSeguridad;
+                    const finalTabla = tabla.getBoundingClientRect().bottom - pagina.getBoundingClientRect().top;
+                    if (finalTabla > limite && cuerpo.children.length > 1) {
+                        cuerpo.removeChild(fila);
+                        pagina = document.createElement("div");
+                        pagina.className = "pagina-expediente";
+                        const rotulo = document.createElement("div");
+                        rotulo.className = "seccion-titulo";
+                        rotulo.textContent = "CLASES (CONTINUACIÓN)";
+                        pagina.appendChild(rotulo);
+                        tabla = tablaContinuacion();
+                        pagina.appendChild(tabla);
+                        modelo.appendChild(pagina);
+                        cuerpo = tabla.querySelector("tbody");
+                        cuerpo.appendChild(fila);
+                    }
+                }
+                // Dejar que el navegador recalcule alturas e imágenes antes de capturar.
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
                 await html2pdf()
                     .set({
                         margin: 8,
