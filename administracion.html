@@ -4659,7 +4659,7 @@
                     .from(paginas[0]).toPdf().get("pdf");
                 // La primera hoja ya contiene el pie; no permitimos hojas
                 // adicionales creadas por redondeos del motor HTML.
-                while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+                while (pdf.internal.getNumberOfPages() > 1) pdf.deletePage(pdf.internal.getNumberOfPages());
                 for (const paginaExtra of paginas.slice(1)) {
                     const canvas = await html2pdf().set(opcionesPDF)
                         .from(paginaExtra).toCanvas().get("canvas");
@@ -4672,7 +4672,7 @@
                 pdf.save(`${nombreArchivo}.pdf`);
             } catch (error) {
                 console.error("Error generando el PDF del expediente:", error);
-                alert("No se pudo generar el PDF del expediente.");
+                alert("No se pudo generar el PDF del expediente: " + (error && error.message ? error.message : String(error)));
             } finally {
                 grid.innerHTML = contenidoAnterior;
                 contenedor.style.display = displayAnterior || "none";
