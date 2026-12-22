@@ -4144,7 +4144,7 @@
             const direccion = campoAlumno("direccion", "Dirección", "domicilio", "Direccion");
             const codigoPostal = campoAlumno("codigoPostal", "Código postal", "cp", "CP");
             const poblacion = campoAlumno("poblacion", "Población", "localidad", "Localidad");
-            const email = campoAlumno("email", "Email") || "";
+            // El correo electrónico no se incluye en el PDF.
         
             const filasClases = seleccionadas.map(checkbox => {
                 const fila = checkbox.closest("tr");
@@ -4288,13 +4288,38 @@
                     #div-pdf .expediente-modelo .firma-alumno-img {
                         display: block !important;
                         width: auto !important;
-                        max-width: 90px !important;
+                        max-width: 100% !important;
                         height: auto !important;
                         max-height: 28px !important;
-                        margin: auto !important;
+                        margin: 0 auto 0 0 !important;
                         object-fit: contain !important;
                     }
         
+                    /* Fechas completas y firmas dentro de sus respectivas celdas. */
+                    #div-pdf .expediente-modelo .tabla-clases td:first-child {
+                        white-space: nowrap !important;
+                        overflow-wrap: normal !important;
+                        word-break: normal !important;
+                        font-size: 7.5px !important;
+                        padding: 3px 1px !important;
+                        text-align: center !important;
+                    }
+                    #div-pdf .expediente-modelo .tabla-clases td:last-child {
+                        overflow: hidden !important;
+                        padding: 2px 3px !important;
+                        text-align: left !important;
+                    }
+                    #div-pdf .expediente-modelo .tabla-clases td:last-child .firma-alumno-img {
+                        max-width: 100% !important;
+                        max-height: 28px !important;
+                        margin-left: 0 !important;
+                        margin-right: auto !important;
+                    }
+                    #div-pdf .expediente-modelo .celda-direccion-alumno .valor {
+                        overflow-wrap: anywhere !important;
+                        font-size: 10px !important;
+                    }
+
                     #div-pdf .expediente-modelo .observaciones-generales {
                         height: 70px !important;
                         vertical-align: top !important;
@@ -4394,23 +4419,17 @@
                             </td>
                         </tr>
                         <tr>
-                            <td colspan="2">
+                            <td class="celda-direccion-alumno" style="width:60%">
                                 <span class="etiqueta">Dirección</span>
                                 <div class="valor">${escapeHtml(direccion)}</div>
                             </td>
-                            <td>
+                            <td style="width:14%">
                                 <span class="etiqueta">Código postal</span>
                                 <div class="valor">${escapeHtml(codigoPostal)}</div>
                             </td>
-                        </tr>
-                        <tr>
-                            <td colspan="2">
+                            <td style="width:26%">
                                 <span class="etiqueta">Población</span>
                                 <div class="valor">${escapeHtml(poblacion)}</div>
-                            </td>
-                            <td>
-                                <span class="etiqueta">Email</span>
-                                <div class="valor">${escapeHtml(email)}</div>
                             </td>
                         </tr>
                     </table>
@@ -4418,13 +4437,13 @@
                     <div class="seccion-titulo">CLASES</div>
                     <table class="tabla-clases">
                         <colgroup>
-                            <col style="width: 5%">
-                            <col style="width: 8%">
+                            <col style="width: 9%">
+                            <col style="width: 10%">
                             <col style="width: 20%">
-                            <col style="width: 5%">
-                            <col style="width: 5%">
-                            <col style="width: 50%">
                             <col style="width: 7%">
+                            <col style="width: 7%">
+                            <col style="width: 35%">
+                            <col style="width: 12%">
                         </colgroup>
                         <thead>
                             <tr>
