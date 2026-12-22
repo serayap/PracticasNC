@@ -4655,14 +4655,27 @@
                     pagebreak: { mode: [] }
                 };
                 const paginas = [...modelo.querySelectorAll(".pagina-expediente")];
+                // Cada pagina debe conservar el ancestro #div-pdf y .expediente-modelo:
+                // las reglas CSS del expediente dependen de ambos selectores.
+                function paginaConEstilos(pagina) {
+                    const raiz = document.createElement("div");
+                    raiz.id = "div-pdf";
+                    const estiloOriginal = grid.querySelector("style");
+                    if (estiloOriginal) raiz.appendChild(estiloOriginal.cloneNode(true));
+                    raiz.appendChild(estilosPagina.cloneNode(true));
+                    const envoltorio = modelo.cloneNode(false);
+                    envoltorio.appendChild(pagina.cloneNode(true));
+                    raiz.appendChild(envoltorio);
+                    return raiz;
+                }
                 const pdf = await html2pdf().set(opcionesPDF)
-                    .from(paginas[0]).toPdf().get("pdf");
+                    .from(paginaConEstilos(paginas[0])).toPdf().get("pdf");
                 // La primera hoja ya contiene el pie; no permitimos hojas
                 // adicionales creadas por redondeos del motor HTML.
                 while (pdf.internal.getNumberOfPages() > 1) pdf.deletePage(pdf.internal.getNumberOfPages());
                 for (const paginaExtra of paginas.slice(1)) {
                     const canvas = await html2pdf().set(opcionesPDF)
-                        .from(paginaExtra).toCanvas().get("canvas");
+                        .from(paginaConEstilos(paginaExtra)).toCanvas().get("canvas");
                     const imagen = canvas.toDataURL("image/jpeg", 0.98);
                     const ancho = 194;
                     const alto = ancho * canvas.height / canvas.width;
