@@ -4472,11 +4472,11 @@
                         <tr>
                             <td style="width:75%">
                                 <span class="etiqueta">Profesor</span>
-                                <div class="valor">Maria Luisa Serrano</div>
+                                <div class="valor">Carlos</div>
                             </td>
                             <td style="width:25%">
                                 <span class="etiqueta">DNI/NIE del profesor</span>
-                                <div class="valor">9999999T</div>
+                                <div class="valor"></div>
                             </td>
                         </tr>
                     </table>
@@ -4606,6 +4606,16 @@
                 const firmasFinales = certificacion.nextElementSibling;
                 const filasOriginales = [...tablaOriginal.querySelectorAll("tbody tr")];
 
+                // Las clases de 08:50 a 10:10 se reservan para una hoja
+                // completa adicional, con la misma cabecera y pie de firmas.
+                const esHorarioHojaCompleta = fila => {
+                    const hora = (fila.cells[2]?.textContent || "")
+                        .replace(/\\s+/g, " ").trim();
+                    return hora === "8:50 a 10:10" || hora === "08:50 a 10:10";
+                };
+                const filasHorarioEspecial = filasOriginales.filter(esHorarioHojaCompleta);
+                const filasResto = filasOriginales.filter(fila => !esHorarioHojaCompleta(fila));
+
                 // A4 con margen de 8 mm: superficie interior de 194 x 281 mm.
                 // Se deja un pequeño margen de seguridad frente al redondeo de html2pdf.
                 const ALTO_HOJA = 1010;
@@ -4678,7 +4688,7 @@
                 let cuerpo = tabla.querySelector("tbody");
                 cuerpo.replaceChildren();
                 const alturaPie = pie.getBoundingClientRect().height;
-                for (const fila of filasOriginales) {
+                for (const fila of filasResto) {
                     cuerpo.appendChild(fila);
                     const limite = pagina === paginaPrimera
                         ? ALTO_HOJA - alturaPie - margenSeguridad
@@ -4699,6 +4709,28 @@
                         cuerpo.appendChild(fila);
                     }
                 }
+                // Crear una hoja adicional de formato completo para las clases
+                // de 08:50 a 10:10. Repite datos del alumno, cabecera de clases
+                // y pie de certificación/firmas, en lugar de ser una continuación.
+                if (filasHorarioEspecial.length) {
+                    const paginaHorario = document.createElement("div");
+                    paginaHorario.className = "pagina-expediente";
+
+                    const cabeceraHorario = cabecera.cloneNode(true);
+                    const tablaHorario = tablaContinuacion();
+                    tablaHorario.classList.add("tabla-clases");
+                    const cuerpoHorario = tablaHorario.querySelector("tbody");
+                    filasHorarioEspecial.forEach(fila => {
+                        cuerpoHorario.appendChild(fila.cloneNode(true));
+                    });
+
+                    const pieHorario = pie.cloneNode(true);
+                    paginaHorario.appendChild(cabeceraHorario);
+                    paginaHorario.appendChild(tablaHorario);
+                    paginaHorario.appendChild(pieHorario);
+                    modelo.appendChild(paginaHorario);
+                }
+
                 // Dejar que el navegador recalcule alturas e imágenes antes de capturar.
                 await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
