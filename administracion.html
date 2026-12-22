@@ -4550,7 +4550,7 @@
 
                 // A4 con margen de 8 mm: superficie interior de 194 x 281 mm.
                 // Se deja un pequeño margen de seguridad frente al redondeo de html2pdf.
-                const ALTO_HOJA = 1040;
+                const ALTO_HOJA = 1010;
                 const margenSeguridad = 12;
                 const estilosPagina = document.createElement("style");
                 estilosPagina.textContent = `
@@ -4561,8 +4561,16 @@
                         box-sizing: border-box !important;
                         overflow: hidden !important;
                         background: white !important;
-                        break-after: page !important;
-                        page-break-after: always !important;
+                        break-after: auto !important;
+                        page-break-after: auto !important;
+                    }
+                    #div-pdf .pagina-expediente:not(:first-child) {
+                        padding-top: 26px !important;
+                    }
+                    #div-pdf .pagina-expediente:not(:first-child) > .seccion-titulo {
+                        margin-top: 0 !important;
+                        padding-top: 7px !important;
+                        line-height: 1.4 !important;
                     }
                     #div-pdf .pagina-expediente:last-child {
                         break-after: auto !important;
@@ -4636,25 +4644,32 @@
                 // Dejar que el navegador recalcule alturas e imágenes antes de capturar.
                 await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-                await html2pdf()
-                    .set({
-                        margin: 8,
-                        filename: `${nombreArchivo}.pdf`,
-                        image: { type: "jpeg", quality: 0.98 },
-                        html2canvas: {
-                            scale: 2,
-                            useCORS: true,
-                            backgroundColor: "#ffffff"
-                        },
-                        jsPDF: {
-                            unit: "mm",
-                            format: "a4",
-                            orientation: "portrait"
-                        },
-                        pagebreak: { mode: ["css", "legacy"] }
-                    })
-                    .from(grid)
-                    .save();
+                // Generar cada página por separado evita que html2pdf corte el
+                // encabezado de continuación entre dos hojas.
+                const opcionesPDF = {
+                    margin: 8,
+                    filename: `${nombreArchivo}.pdf`,
+                    image: { type: "jpeg", quality: 0.98 },
+                    html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+                    pagebreak: { mode: [] }
+                };
+                const paginas = [...modelo.querySelectorAll(".pagina-expediente")];
+                const pdf = await html2pdf().set(opcionesPDF)
+                    .from(paginas[0]).toPdf().get("pdf");
+                // La primera hoja ya contiene el pie; no permitimos hojas
+                // adicionales creadas por redondeos del motor HTML.
+                while (pdf.getNumberOfPages() > 1) pdf.deletePage(pdf.getNumberOfPages());
+                for (const paginaExtra of paginas.slice(1)) {
+                    const canvas = await html2pdf().set(opcionesPDF)
+                        .from(paginaExtra).toCanvas().get("canvas");
+                    const imagen = canvas.toDataURL("image/jpeg", 0.98);
+                    const ancho = 194;
+                    const alto = ancho * canvas.height / canvas.width;
+                    pdf.addPage("a4", "portrait");
+                    pdf.addImage(imagen, "JPEG", 8, 8, ancho, Math.min(alto, 281));
+                }
+                pdf.save(`${nombreArchivo}.pdf`);
             } catch (error) {
                 console.error("Error generando el PDF del expediente:", error);
                 alert("No se pudo generar el PDF del expediente.");
