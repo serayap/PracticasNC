@@ -4606,15 +4606,15 @@
                 const firmasFinales = certificacion.nextElementSibling;
                 const filasOriginales = [...tablaOriginal.querySelectorAll("tbody tr")];
 
-                // Las clases de 08:50 a 10:10 se reservan para una hoja
-                // completa adicional, con la misma cabecera y pie de firmas.
-                const esHorarioHojaCompleta = fila => {
-                    const hora = (fila.cells[2]?.textContent || "")
+                // Separar las clases de 08:50 a 10:10 para imprimirlas
+                // en una hoja completa independiente, con encabezado y firmas.
+                const esHorarioEspecial = fila => {
+                    const hora = (fila.cells[1]?.textContent || "")
                         .replace(/\\s+/g, " ").trim();
                     return hora === "8:50 a 10:10" || hora === "08:50 a 10:10";
                 };
-                const filasHorarioEspecial = filasOriginales.filter(esHorarioHojaCompleta);
-                const filasResto = filasOriginales.filter(fila => !esHorarioHojaCompleta(fila));
+                const filasEspeciales = filasOriginales.filter(esHorarioEspecial);
+                const filasNormales = filasOriginales.filter(fila => !esHorarioEspecial(fila));
 
                 // A4 con margen de 8 mm: superficie interior de 194 x 281 mm.
                 // Se deja un pequeño margen de seguridad frente al redondeo de html2pdf.
@@ -4688,7 +4688,7 @@
                 let cuerpo = tabla.querySelector("tbody");
                 cuerpo.replaceChildren();
                 const alturaPie = pie.getBoundingClientRect().height;
-                for (const fila of filasResto) {
+                for (const fila of filasNormales) {
                     cuerpo.appendChild(fila);
                     const limite = pagina === paginaPrimera
                         ? ALTO_HOJA - alturaPie - margenSeguridad
@@ -4709,26 +4709,25 @@
                         cuerpo.appendChild(fila);
                     }
                 }
-                // Crear una hoja adicional de formato completo para las clases
-                // de 08:50 a 10:10. Repite datos del alumno, cabecera de clases
-                // y pie de certificación/firmas, en lugar de ser una continuación.
-                if (filasHorarioEspecial.length) {
-                    const paginaHorario = document.createElement("div");
-                    paginaHorario.className = "pagina-expediente";
+                // Hoja especial: repite el encabezado completo y el pie de firmas.
+                // Se añade después de las páginas normales para no alterar su paginación.
+                if (filasEspeciales.length) {
+                    const paginaEspecial = document.createElement("div");
+                    paginaEspecial.className = "pagina-expediente";
 
-                    const cabeceraHorario = cabecera.cloneNode(true);
-                    const tablaHorario = tablaContinuacion();
-                    tablaHorario.classList.add("tabla-clases");
-                    const cuerpoHorario = tablaHorario.querySelector("tbody");
-                    filasHorarioEspecial.forEach(fila => {
-                        cuerpoHorario.appendChild(fila.cloneNode(true));
+                    const cabeceraEspecial = cabecera.cloneNode(true);
+                    const tablaEspecial = tablaContinuacion();
+                    tablaEspecial.classList.add("tabla-clases");
+                    const cuerpoEspecial = tablaEspecial.querySelector("tbody");
+                    filasEspeciales.forEach(fila => {
+                        cuerpoEspecial.appendChild(fila.cloneNode(true));
                     });
 
-                    const pieHorario = pie.cloneNode(true);
-                    paginaHorario.appendChild(cabeceraHorario);
-                    paginaHorario.appendChild(tablaHorario);
-                    paginaHorario.appendChild(pieHorario);
-                    modelo.appendChild(paginaHorario);
+                    const pieEspecial = pie.cloneNode(true);
+                    paginaEspecial.appendChild(cabeceraEspecial);
+                    paginaEspecial.appendChild(tablaEspecial);
+                    paginaEspecial.appendChild(pieEspecial);
+                    modelo.appendChild(paginaEspecial);
                 }
 
                 // Dejar que el navegador recalcule alturas e imágenes antes de capturar.
