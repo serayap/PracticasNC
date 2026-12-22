@@ -1981,10 +1981,10 @@
         <button type="button" class="cerrar-expediente" onclick="cerrarPopupExpediente()">&times;</button>
         <h2 id="tituloExpediente"><i class="fas fa-folder-open"></i> Expediente del alumno</h2>
         <div class="expediente-datos-manuales">
-            <label for="expDni">DNI/NIE del alumno<input id="expDni" type="text" maxlength="20" autocomplete="off"></label>
-            <label for="expDireccion">Dirección<input id="expDireccion" type="text" maxlength="150" autocomplete="off"></label>
-            <label for="expCp">Código postal<input id="expCp" type="text" maxlength="10" autocomplete="off"></label>
-            <label for="expPoblacion">Población<input id="expPoblacion" type="text" maxlength="100" autocomplete="off"></label>
+            <label for="expDni">DNI/NIE del alumno<input id="expDni" type="text" required maxlength="20" autocomplete="off"></label>
+            <label for="expDireccion">Dirección<input id="expDireccion" type="text" required maxlength="150" autocomplete="off"></label>
+            <label for="expCp">Código postal<input id="expCp" type="text" required maxlength="10" autocomplete="off"></label>
+            <label for="expPoblacion">Población<input id="expPoblacion" type="text" required maxlength="100" autocomplete="off"></label>
         </div>
         <div class="tabla-responsive">
             <table id="tablaExpediente">
@@ -4104,6 +4104,32 @@
         }
 
         async function imprimirExpedienteSeleccionado() {
+            // Los cuatro datos deben estar cumplimentados antes de crear el PDF.
+            const camposObligatorios = [
+                ["expDni", "DNI/NIE"],
+                ["expDireccion", "Dirección"],
+                ["expCp", "Código postal"],
+                ["expPoblacion", "Población"]
+            ];
+            const faltantes = [];
+            let primerVacio = null;
+            for (const [id, etiqueta] of camposObligatorios) {
+                const input = document.getElementById(id);
+                const vacio = !input || !input.value.trim();
+                if (input) {
+                    input.setAttribute("aria-invalid", String(vacio));
+                    input.style.borderColor = vacio ? "#c62828" : "#aaa";
+                }
+                if (vacio) {
+                    faltantes.push(etiqueta);
+                    if (!primerVacio) primerVacio = input;
+                }
+            }
+            if (faltantes.length) {
+                alert("Antes de imprimir, completa estos datos del alumno: " + faltantes.join(", ") + ".");
+                if (primerVacio) primerVacio.focus();
+                return;
+            }
             const seleccionadas = [
                 ...document.querySelectorAll(
                     "#tbodyExpediente .expediente-seleccion:checked"
