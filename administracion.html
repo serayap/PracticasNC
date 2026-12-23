@@ -4472,11 +4472,11 @@
                         <tr>
                             <td style="width:75%">
                                 <span class="etiqueta">Profesor</span>
-                                <div class="valor">Carlos Luis Perez Payares</div>
+                                <div class="valor">Maria Luisa Serrano</div>
                             </td>
                             <td style="width:25%">
                                 <span class="etiqueta">DNI/NIE del profesor</span>
-                                <div class="valor">31329917F</div>
+                                <div class="valor">99999999T</div>
                             </td>
                         </tr>
                     </table>
@@ -4716,6 +4716,11 @@
                     paginaEspecial.className = "pagina-expediente";
 
                     const cabeceraEspecial = cabecera.cloneNode(true);
+                    
+                    // Identificación del profesor para las clases de 8:50 a 10:10
+                    cabeceraEspecial.querySelector(".profesor-nombre").textContent = "Carlos Luis Perez Payares";
+                    cabeceraEspecial.querySelector(".profesor-dni").textContent = "31329917F";
+                    
                     const tablaEspecial = tablaContinuacion();
                     tablaEspecial.classList.add("tabla-clases");
                     const cuerpoEspecial = tablaEspecial.querySelector("tbody");
