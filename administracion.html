@@ -4717,9 +4717,15 @@
 
                     const cabeceraEspecial = cabecera.cloneNode(true);
                     
-                    // Identificación del profesor para las clases de 8:50 a 10:10
-                    cabeceraEspecial.querySelector(".profesor-nombre").textContent = "Carlos Luis Perez Payares";
-                    cabeceraEspecial.querySelector(".profesor-dni").textContent = "31329917F";
+                    const tablasEscuela = cabeceraEspecial.querySelectorAll("table.datos-escuela-fila");
+                    const camposProfesor = tablasEscuela[2]?.querySelectorAll(".valor");
+                    
+                    if (camposProfesor && camposProfesor.length >= 2) {
+                        camposProfesor[0].textContent = "Carlos Luis Perez Payares";
+                        camposProfesor[1].textContent = "31329917F";
+                    } else {
+                        throw new Error("No se encontraron los campos de identificación del profesor.");
+                    }
                     
                     const tablaEspecial = tablaContinuacion();
                     tablaEspecial.classList.add("tabla-clases");
