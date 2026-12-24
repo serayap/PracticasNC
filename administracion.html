@@ -4606,12 +4606,12 @@
                 const firmasFinales = certificacion.nextElementSibling;
                 const filasOriginales = [...tablaOriginal.querySelectorAll("tbody tr")];
 
-                // Separar las clases de 08:50 a 10:10 para imprimirlas
+                // Separar las clases de 10:10 a 11:30 para imprimirlas
                 // en una hoja completa independiente, con encabezado y firmas.
                 const esHorarioEspecial = fila => {
                     const hora = (fila.cells[1]?.textContent || "")
                         .replace(/\\s+/g, " ").trim();
-                    return hora === "8:50 a 10:10" || hora === "08:50 a 10:10";
+                    return hora === "10:10 a 11:30" || hora === "10:10 a 11:30";
                 };
                 const filasEspeciales = filasOriginales.filter(esHorarioEspecial);
                 const filasNormales = filasOriginales.filter(fila => !esHorarioEspecial(fila));
