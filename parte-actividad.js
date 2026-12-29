@@ -24,7 +24,7 @@
     if (typeof db === 'undefined') throw Error('No se ha inicializado Firestore.');
     const doc = await db.collection('Festivos').doc(String(anio)).get();
     if (!doc.exists) throw Error(`No existe el documento Festivos/${anio}.`);
-    const lista = doc.data()?.fechas;
+    const lista = doc.data()?.Fecha;
     if (!Array.isArray(lista) || !lista.length) throw Error(`Festivos/${anio}: el campo fechas debe ser un array no vacío.`);
     if (!lista.every(s => fechaValida(s,anio))) throw Error(`Festivos/${anio}: las fechas deben ser cadenas AAAA-MM-DD válidas.`);
     return new Set(lista);
