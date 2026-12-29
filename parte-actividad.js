@@ -35,7 +35,7 @@
     const laboral=dia<=ultimo&&f.getDay()!==0&&f.getDay()!==6&&!festivos.has(clave);
     const fila=filas.children[dia-1];fila.style.background=dia>ultimo?'#eee':laboral?'':'#fff1e7';
     for(const k of ['mi','mf','ti','tf']){
-     const input=$(fila,`[data-campo="${k}"]`);input.disabled=dia>ultimo;
+     const input=$(`[data-campo="${k}"]`, fila);input.disabled=dia>ultimo;
      input.value=laboral?(k==='mi'?'10:00':k==='mf'?'12:00':''):'';
     }
    }
