@@ -2,7 +2,7 @@
 (() => {
  'use strict';
  const $=(s,r)=>r.querySelector(s);
- const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const escapeHtml = v => {const div = document.createElement('div'); div.textContent = String(v ?? ''); return div.innerHTML;};
  const fechaValida=(s,y)=>{if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s)||!s.startsWith(`${y}-`))return false;const [a,m,d]=s.split('-').map(Number),x=new Date(a,m-1,d);return x.getFullYear()===a&&x.getMonth()===m-1&&x.getDate()===d;};
  const minutos=t=>{const m=/^(\d{2}):(\d{2})$/.exec(t||'');return m?Number(m[1])*60+Number(m[2]):null;};
  const horas=(a,b)=>{const x=minutos(a),y=minutos(b);return x===null||y===null?0:(y-x+1440)%1440;};
